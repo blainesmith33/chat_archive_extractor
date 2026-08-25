@@ -28,6 +28,11 @@
       padding: 10px;
       font-weight: 600;
       cursor: pointer;
+      margin-top: 8px;
+    }
+
+    button.secondary {
+      font-weight: 500;
     }
 
     #status {
@@ -45,11 +50,12 @@
   <h1>Local Chat Archive Extractor</h1>
 
   <p>
-    v0.0.1 proof: extract the complete raw conversation tree
-    for the currently open ChatGPT chat.
+    v0.0.2: export the current ChatGPT conversation as a readable Markdown
+    transcript or preserve the untouched raw conversation tree as JSON.
   </p>
 
-  <button id="extract">Extract Raw Conversation</button>
+  <button id="extract-readable">Extract Readable Conversation</button>
+  <button id="extract-raw" class="secondary">Extract Raw JSON</button>
 
   <div id="status">Ready.</div>
 
