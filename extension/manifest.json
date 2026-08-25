@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Local Chat Archive Extractor",
+  "version": "0.0.1",
+  "description": "Locally extract the complete structured data for the currently open ChatGPT conversation.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "action": {
+    "default_title": "Local Chat Archive Extractor",
+    "default_popup": "popup.html"
+  }
+}

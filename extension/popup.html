@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Chat Archive Extractor</title>
+  <style>
+    body {
+      width: 340px;
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, sans-serif;
+      background: #111;
+      color: #eee;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 17px;
+    }
+
+    p {
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #status {
+      margin-top: 12px;
+      padding: 10px;
+      white-space: pre-wrap;
+      background: #1d1d1d;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Local Chat Archive Extractor</h1>
+
+  <p>
+    v0.0.1 proof: extract the complete raw conversation tree
+    for the currently open ChatGPT chat.
+  </p>
+
+  <button id="extract">Extract Raw Conversation</button>
+
+  <div id="status">Ready.</div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
