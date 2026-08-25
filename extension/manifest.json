@@ -1,16 +1,20 @@
 {
   "manifest_version": 3,
   "name": "Local Chat Archive Extractor",
-  "version": "0.0.5",
-  "description": "Locally archive the current ChatGPT conversation as both raw JSON and readable Markdown using one conversation retrieval.",
+  "version": "0.0.6",
+  "description": "Archive the current ChatGPT conversation by capturing the browser-loaded conversation response and saving raw JSON plus readable Markdown.",
   "permissions": [
     "activeTab",
-    "scripting",
+    "tabs",
+    "debugger",
     "downloads",
     "storage"
   ],
+  "background": {
+    "service_worker": "background-v006.js"
+  },
   "action": {
     "default_title": "Local Chat Archive Extractor",
-    "default_popup": "popup-v005.html"
+    "default_popup": "popup-v006.html"
   }
 }
