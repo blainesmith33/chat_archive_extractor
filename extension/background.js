@@ -120,24 +120,21 @@ async function setStatus(state, detail) {
   });
 }
 
-async function ensureOffscreenDocument() {
-  if (await chrome.offscreen.hasDocument()) return;
-  await chrome.offscreen.createDocument({
-    url: "offscreen.html",
-    reasons: ["BLOBS"],
-    justification: "Create local archive downloads from captured conversation payloads."
+async function downloadText(text, filename, mimeType) {
+  const url = `data:${mimeType},${encodeURIComponent(text)}`;
+  const downloadId = await chrome.downloads.download({
+    url,
+    filename,
+    saveAs: false
   });
+  if (typeof downloadId !== "number") {
+    throw new Error(`Chrome did not create download for ${filename}`);
+  }
 }
 
 async function downloadFiles(files) {
-  await ensureOffscreenDocument();
-  const result = await chrome.runtime.sendMessage({
-    target: "offscreen",
-    type: "download-files",
-    files
-  });
-  if (!result?.ok) {
-    throw new Error(result?.error || "Offscreen downloader failed.");
+  for (const file of files) {
+    await downloadText(file.text, file.filename, file.mimeType);
   }
 }
 
@@ -334,8 +331,6 @@ async function startArchive(tabId, conversationId) {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message?.target === "offscreen") return false;
-
   if (message?.type === "get-status") {
     chrome.storage.local.get(STATUS_KEY).then((value) => {
       sendResponse(value?.[STATUS_KEY] || { state: "ready", detail: "Ready." });
