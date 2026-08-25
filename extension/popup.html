@@ -5,7 +5,7 @@
   <title>Chat Archive Extractor</title>
   <style>
     body {
-      width: 340px;
+      width: 360px;
       margin: 0;
       padding: 16px;
       font-family: system-ui, sans-serif;
@@ -35,6 +35,11 @@
       font-weight: 500;
     }
 
+    button:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
+
     #status {
       margin-top: 12px;
       padding: 10px;
@@ -43,6 +48,8 @@
       border-radius: 6px;
       font-family: monospace;
       font-size: 12px;
+      max-height: 320px;
+      overflow: auto;
     }
   </style>
 </head>
@@ -50,14 +57,15 @@
   <h1>Local Chat Archive Extractor</h1>
 
   <p>
-    v0.0.3: export the current ChatGPT conversation as a readable Markdown
-    transcript or preserve the untouched raw conversation tree as JSON.
+    v0.0.4: archive both readable Markdown and untouched raw JSON from
+    conversation data ChatGPT already loaded for the page. Normally this makes
+    no additional conversation request.
   </p>
 
-  <button id="extract-readable">Extract Readable Conversation</button>
-  <button id="extract-raw" class="secondary">Extract Raw JSON</button>
+  <button id="archive-captured">Archive Current Conversation</button>
+  <button id="fallback-fetch" class="secondary">Fallback: Request Conversation Once</button>
 
-  <div id="status">Ready.</div>
+  <div id="status">Ready. If this extension was just reloaded, reload the ChatGPT conversation once so its page request can be captured.</div>
 
   <script src="popup.js"></script>
 </body>
