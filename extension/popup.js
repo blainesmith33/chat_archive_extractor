@@ -25,9 +25,9 @@ button.addEventListener("click", async () => {
       throw new Error("Open a ChatGPT conversation first.");
     }
 
-    if (!/^\/c\/[^/?#]+/.test(url.pathname)) {
+    if (!/(?:^|\/)c\/[^/?#]+/.test(url.pathname)) {
       throw new Error(
-        "This does not look like a normal ChatGPT conversation URL."
+        "This does not look like a ChatGPT conversation URL."
       );
     }
 
@@ -50,7 +50,7 @@ button.addEventListener("click", async () => {
             .slice(0, 120) || "untitled-chat";
         }
 
-        const match = location.pathname.match(/^\/c\/([^/?#]+)/);
+        const match = location.pathname.match(/(?:^|\/)c\/([^/?#]+)/);
 
         if (!match) {
           throw new Error("Conversation ID not found in URL.");
