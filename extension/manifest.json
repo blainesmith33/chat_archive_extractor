@@ -11,6 +11,6 @@
   ],
   "action": {
     "default_title": "Local Chat Archive Extractor",
-    "default_popup": "popup.html"
+    "default_popup": "popup-v005.html"
   }
 }
