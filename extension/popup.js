@@ -1,12 +1,20 @@
-const button = document.getElementById("extract");
+const readableButton = document.getElementById("extract-readable");
+const rawButton = document.getElementById("extract-raw");
 const status = document.getElementById("status");
+const buttons = [readableButton, rawButton];
 
 function setStatus(message) {
   status.textContent = message;
 }
 
-button.addEventListener("click", async () => {
-  button.disabled = true;
+function setButtonsDisabled(disabled) {
+  for (const button of buttons) {
+    button.disabled = disabled;
+  }
+}
+
+async function extractConversation(mode) {
+  setButtonsDisabled(true);
   setStatus("Checking current tab...");
 
   try {
@@ -26,9 +34,7 @@ button.addEventListener("click", async () => {
     }
 
     if (!/(?:^|\/)c\/[^/?#]+/.test(url.pathname)) {
-      throw new Error(
-        "This does not look like a ChatGPT conversation URL."
-      );
+      throw new Error("This does not look like a ChatGPT conversation URL.");
     }
 
     setStatus("Requesting complete conversation data...");
@@ -37,10 +43,10 @@ button.addEventListener("click", async () => {
       target: {
         tabId: tab.id
       },
-
       world: "MAIN",
+      args: [mode],
 
-      func: async () => {
+      func: async (requestedMode) => {
         function safeFilename(value) {
           return String(value || "untitled-chat")
             .normalize("NFKC")
@@ -48,6 +54,147 @@ button.addEventListener("click", async () => {
             .replace(/\s+/g, " ")
             .trim()
             .slice(0, 120) || "untitled-chat";
+        }
+
+        function downloadText(text, filename, mimeType) {
+          const blob = new Blob([text], { type: mimeType });
+          const objectUrl = URL.createObjectURL(blob);
+          const anchor = document.createElement("a");
+
+          anchor.href = objectUrl;
+          anchor.download = filename;
+          anchor.style.display = "none";
+
+          document.body.appendChild(anchor);
+          anchor.click();
+          anchor.remove();
+
+          setTimeout(() => {
+            URL.revokeObjectURL(objectUrl);
+          }, 30000);
+        }
+
+        function renderPart(part) {
+          if (typeof part === "string") {
+            return part;
+          }
+
+          if (!part || typeof part !== "object") {
+            return "";
+          }
+
+          if (typeof part.text === "string") {
+            return part.text;
+          }
+
+          if (typeof part.content === "string") {
+            return part.content;
+          }
+
+          if (part.content_type === "image_asset_pointer") {
+            return "[Image attachment]";
+          }
+
+          if (part.content_type === "audio_asset_pointer") {
+            return "[Audio attachment]";
+          }
+
+          if (part.asset_pointer) {
+            return "[Attachment]";
+          }
+
+          return "[Structured content omitted from readable transcript; preserved in raw JSON]";
+        }
+
+        function renderMessageText(message) {
+          const content = message?.content;
+
+          if (!content) {
+            return "";
+          }
+
+          if (Array.isArray(content.parts)) {
+            return content.parts
+              .map(renderPart)
+              .filter(Boolean)
+              .join("\n\n")
+              .trim();
+          }
+
+          if (typeof content.text === "string") {
+            return content.text.trim();
+          }
+
+          return "";
+        }
+
+        function activeBranchNodes(conversation, mapping) {
+          const nodes = [];
+          const seen = new Set();
+          let nodeId = conversation?.current_node;
+
+          while (nodeId && mapping[nodeId] && !seen.has(nodeId)) {
+            seen.add(nodeId);
+            nodes.push(mapping[nodeId]);
+            nodeId = mapping[nodeId]?.parent;
+          }
+
+          if (nodes.length > 0) {
+            return nodes.reverse();
+          }
+
+          return Object.values(mapping)
+            .filter((node) => node?.message)
+            .sort((a, b) => {
+              const aTime = a?.message?.create_time ?? 0;
+              const bTime = b?.message?.create_time ?? 0;
+              return aTime - bTime;
+            });
+        }
+
+        function buildReadableMarkdown(conversation, conversationId, mapping) {
+          const title = conversation?.title || "Untitled Chat";
+          const lines = [
+            `# ${title}`,
+            "",
+            `- Conversation ID: \`${conversationId}\``,
+            `- Exported: ${new Date().toISOString()}`,
+            "- Scope: human-visible user/assistant messages on the active conversation branch",
+            "",
+            "---",
+            ""
+          ];
+
+          let readableMessages = 0;
+
+          for (const node of activeBranchNodes(conversation, mapping)) {
+            const message = node?.message;
+            const role = message?.author?.role;
+
+            if (role !== "user" && role !== "assistant") {
+              continue;
+            }
+
+            if (message?.metadata?.is_visually_hidden_from_conversation === true) {
+              continue;
+            }
+
+            const text = renderMessageText(message);
+
+            if (!text) {
+              continue;
+            }
+
+            readableMessages++;
+
+            const heading = role === "user" ? "User" : "Assistant";
+            lines.push(`## ${heading}`, "", text, "");
+          }
+
+          return {
+            markdown: lines.join("\n").trimEnd() + "\n",
+            readableMessages
+          };
         }
 
         const match = location.pathname.match(/(?:^|\/)c\/([^/?#]+)/);
@@ -58,14 +205,6 @@ button.addEventListener("click", async () => {
 
         const conversationId = match[1];
 
-        /*
-         * Obtain the short-lived access token from the same authenticated
-         * ChatGPT browser session.
-         *
-         * IMPORTANT:
-         * The token never leaves this function, is never logged, and is
-         * never written into the exported archive.
-         */
         const sessionResponse = await fetch("/api/auth/session", {
           method: "GET",
           credentials: "include",
@@ -82,9 +221,7 @@ button.addEventListener("click", async () => {
         const token = session?.accessToken;
 
         if (!token) {
-          throw new Error(
-            "ChatGPT session did not provide an access token."
-          );
+          throw new Error("ChatGPT session did not provide an access token.");
         }
 
         const deviceId = crypto.randomUUID();
@@ -114,13 +251,7 @@ button.addEventListener("click", async () => {
         }
 
         const conversation = await response.json();
-
-        /*
-         * Do not retain token/session material.
-         * Only the conversation API response is exported.
-         */
         const raw = JSON.stringify(conversation, null, 2);
-
         const mapping = conversation?.mapping || {};
 
         let messages = 0;
@@ -160,35 +291,39 @@ button.addEventListener("click", async () => {
         }
 
         const title = conversation?.title || "Untitled Chat";
+        const baseFilename = `${safeFilename(title)}_${conversationId}`;
+        let filename;
+        let readableMessages = null;
+        let markdownCharacters = null;
 
-        const filename =
-          `${safeFilename(title)}_${conversationId}.raw.json`;
+        if (requestedMode === "raw") {
+          filename = `${baseFilename}.raw.json`;
+          downloadText(
+            raw,
+            filename,
+            "application/json;charset=utf-8"
+          );
+        } else {
+          const readable = buildReadableMarkdown(
+            conversation,
+            conversationId,
+            mapping
+          );
 
-        const blob = new Blob(
-          [raw],
-          {
-            type: "application/json;charset=utf-8"
-          }
-        );
+          filename = `${baseFilename}.md`;
+          readableMessages = readable.readableMessages;
+          markdownCharacters = readable.markdown.length;
 
-        const objectUrl = URL.createObjectURL(blob);
-
-        const anchor = document.createElement("a");
-
-        anchor.href = objectUrl;
-        anchor.download = filename;
-        anchor.style.display = "none";
-
-        document.body.appendChild(anchor);
-        anchor.click();
-        anchor.remove();
-
-        setTimeout(() => {
-          URL.revokeObjectURL(objectUrl);
-        }, 30000);
+          downloadText(
+            readable.markdown,
+            filename,
+            "text/markdown;charset=utf-8"
+          );
+        }
 
         return {
           ok: true,
+          mode: requestedMode,
           conversationId,
           title,
           mappingNodes: Object.keys(mapping).length,
@@ -198,6 +333,8 @@ button.addEventListener("click", async () => {
           systemMessages,
           visibleTextCharacters,
           rawJsonCharacters: raw.length,
+          readableMessages,
+          markdownCharacters,
           filename
         };
       }
@@ -209,34 +346,43 @@ button.addEventListener("click", async () => {
       throw new Error("Extractor returned no result.");
     }
 
-    setStatus(
-      [
-        "EXTRACTION SUCCEEDED",
-        "",
-        `Title: ${result.title}`,
-        `Conversation: ${result.conversationId}`,
-        "",
-        `Mapping nodes: ${result.mappingNodes}`,
-        `Messages: ${result.messages}`,
-        `User: ${result.userMessages}`,
-        `Assistant: ${result.assistantMessages}`,
-        `System/internal nodes: ${result.systemMessages}`,
-        "",
-        `Visible text chars: ${result.visibleTextCharacters.toLocaleString()}`,
-        `Raw JSON chars: ${result.rawJsonCharacters.toLocaleString()}`,
-        "",
-        `Downloaded:`,
-        result.filename
-      ].join("\n")
-    );
+    const summary = [
+      "EXTRACTION SUCCEEDED",
+      "",
+      `Title: ${result.title}`,
+      `Conversation: ${result.conversationId}`,
+      "",
+      `Mapping nodes: ${result.mappingNodes}`,
+      `Messages: ${result.messages}`,
+      `User: ${result.userMessages}`,
+      `Assistant: ${result.assistantMessages}`,
+      `System/internal nodes: ${result.systemMessages}`,
+      "",
+      `Visible text chars: ${result.visibleTextCharacters.toLocaleString()}`,
+      `Raw JSON chars: ${result.rawJsonCharacters.toLocaleString()}`
+    ];
 
+    if (result.mode !== "raw") {
+      summary.push(
+        `Readable messages: ${result.readableMessages}`,
+        `Markdown chars: ${result.markdownCharacters.toLocaleString()}`
+      );
+    }
+
+    summary.push("", "Downloaded:", result.filename);
+    setStatus(summary.join("\n"));
   } catch (error) {
     console.error(error);
-
-    setStatus(
-      `EXTRACTION FAILED\n\n${error?.message || String(error)}`
-    );
+    setStatus(`EXTRACTION FAILED\n\n${error?.message || String(error)}`);
   } finally {
-    button.disabled = false;
+    setButtonsDisabled(false);
   }
+}
+
+readableButton.addEventListener("click", () => {
+  extractConversation("readable");
+});
+
+rawButton.addEventListener("click", () => {
+  extractConversation("raw");
 });
