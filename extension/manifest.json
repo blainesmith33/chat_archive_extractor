@@ -1,12 +1,28 @@
 {
   "manifest_version": 3,
   "name": "Local Chat Archive Extractor",
-  "version": "0.0.3",
-  "description": "Locally extract readable and raw archives for the currently open ChatGPT conversation.",
+  "version": "0.0.4",
+  "description": "Locally archive the current ChatGPT conversation with page-capture first and a rate-limit-aware fallback fetch.",
   "permissions": [
     "activeTab",
     "scripting",
-    "downloads"
+    "downloads",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*"
+      ],
+      "js": [
+        "page-hook.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
   ],
   "action": {
     "default_title": "Local Chat Archive Extractor",
