@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Local Chat Archive Extractor",
-  "version": "0.0.1",
-  "description": "Locally extract the complete structured data for the currently open ChatGPT conversation.",
+  "version": "0.0.3",
+  "description": "Locally extract readable and raw archives for the currently open ChatGPT conversation.",
   "permissions": [
     "activeTab",
-    "scripting"
+    "scripting",
+    "downloads"
   ],
   "action": {
     "default_title": "Local Chat Archive Extractor",
