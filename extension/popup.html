@@ -31,13 +31,13 @@
       margin-top: 8px;
     }
 
-    button.secondary {
-      font-weight: 500;
-    }
-
     button:disabled {
       cursor: default;
       opacity: 0.6;
+    }
+
+    #fallback-fetch {
+      display: none;
     }
 
     #status {
@@ -57,13 +57,13 @@
   <h1>Local Chat Archive Extractor</h1>
 
   <p>
-    v0.0.4: archive both readable Markdown and untouched raw JSON from
-    conversation data ChatGPT already loaded for the page. Normally this makes
-    no additional conversation request.
+    v0.0.4: one archive action saves both readable Markdown and untouched raw
+    JSON from the same conversation payload ChatGPT already loaded for the page.
+    Normally this makes no additional conversation request.
   </p>
 
   <button id="archive-captured">Archive Current Conversation</button>
-  <button id="fallback-fetch" class="secondary">Fallback: Request Conversation Once</button>
+  <button id="fallback-fetch" aria-hidden="true" tabindex="-1">Fallback: Request Conversation Once</button>
 
   <div id="status">Ready. If this extension was just reloaded, reload the ChatGPT conversation once so its page request can be captured.</div>
 
